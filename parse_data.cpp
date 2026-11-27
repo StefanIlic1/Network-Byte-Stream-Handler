@@ -17,6 +17,10 @@
 void parse_data(std::vector<NetworkOrder>& orders, int socket) {
     // TODO
     // create 4096 byte circular buffer
+    std::array<uint8_t, 4096> buffer;
+    std::size_t head = 0;
+    std::size_t tail = 0;
+    std::size_t unprocessed = 0;
 
     // while true: {
     // read data from socket into buffer - size = 4096 - (tail)
