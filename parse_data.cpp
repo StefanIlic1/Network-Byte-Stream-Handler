@@ -31,7 +31,7 @@ void parse_data(std::vector<NetworkOrder>& orders, int socket) {
         // specify the amount of bytes we can read left in our buffer
         // FIXME: we only read one section (to the end of the buffer) for now, can switch to 2 later
         std::size_t to_read = BUFFER_CAPACITY - tail;
-        std::size_t bytes = read(socket, &buffer, to_read);
+        std::size_t bytes = read(socket, buffer.data() + tail, to_read);
 
         // error handling or end of stream
         if (bytes < 0) throw std::runtime_error("fail");
@@ -64,6 +64,8 @@ void parse_data(std::vector<NetworkOrder>& orders, int socket) {
                 unprocessed -= 64;
                 continue;
             }
+
+            out.checksum = checksum;
             
             // create counter to read from our buffer consistently
             std::size_t read_so_far = 0;
@@ -86,7 +88,7 @@ void parse_data(std::vector<NetworkOrder>& orders, int socket) {
             read_so_far += sizeof(out.price);
 
             std::memcpy(&out.quantity, buffer.data() + head + read_so_far, sizeof(out.quantity));
-            out.quantity = ntohll(out.quantity);
+            out.quantity = ntohl(out.quantity);
             read_so_far += sizeof(out.quantity);
 
             std::memcpy(&out.timestamp, buffer.data() + head + read_so_far, sizeof(out.timestamp));
