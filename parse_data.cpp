@@ -21,17 +21,19 @@ constexpr size_t BUFFER_CAPACITY = 4096;
  * @param socket The socket number that indicates where the data is arriving
  */
 void parse_data(std::vector<NetworkOrder>& orders, int socket) {
-    // TODO
-    // create 4096 byte circular buffer
+    // create 4096-byte circular buffer
     std::array<uint8_t, BUFFER_CAPACITY> buffer;
     std::size_t head = 0;
     std::size_t tail = 0;
     std::size_t unprocessed = 0;
 
     while (true) {
+        // specify the amount of bytes we can read left in our buffer
+        // FIXME: we only read one section (to the end of the buffer) for now, can switch to 2 later
         std::size_t to_read = BUFFER_CAPACITY - tail;
         std::size_t bytes = read(socket, &buffer, to_read);
 
+        // error handling or end of stream
         if (bytes < 0) throw std::runtime_error("fail");
         else if (bytes == 0) break;
         
@@ -40,6 +42,7 @@ void parse_data(std::vector<NetworkOrder>& orders, int socket) {
         tail = (tail + bytes) % BUFFER_CAPACITY;
 
         // determine the amount of full orders we can process right now
+        // with integer division (optimal or not optimal??)
         std::size_t full_orders = unprocessed / 64;
 
         for (std::size_t i = 0; i < full_orders; ++i) {
@@ -56,11 +59,13 @@ void parse_data(std::vector<NetworkOrder>& orders, int socket) {
             
             // verify checksum before building order
             if ((sum % UINT64_MAX) != checksum) {
+                // skip past this set of 64 (full order) if checksum is corrupted
                 head += 64;
                 unprocessed -= 64;
                 continue;
             }
             
+            // create counter to read from our buffer consistently
             std::size_t read_so_far = 0;
             // read into each data member of network order
             std::memcpy(&out.order_id, buffer.data() + head, sizeof(out.order_id));
@@ -96,22 +101,6 @@ void parse_data(std::vector<NetworkOrder>& orders, int socket) {
             unprocessed -= 64;
         }
     }
-    // while true: {
-    // read data from socket into buffer - size = 4096 - (tail)
-    // // one issue this creates is that our read sizes do get very small
-    // // as we approach the end of our buffer, but we can read into the buffer in 
-    // // 2 parts eventually
-    // handle end of stream or error
-    // increase the unprocessed count by the number of bytes read + move tail
-    // for i in range of (unprocessed / 64) {
-    // 
-    // read into each data member of network order
-    // check order validity
-    // add to orders vector
-    // move head by 64
-    // decrease the unprocessed count by 64
-    // 
-    // }
-    // }
+
     return;
 }
